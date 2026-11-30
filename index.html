@@ -655,7 +655,7 @@ async function firebaseBackend(cfg,key){
   const sdoc=fs.doc(fdb,"households",key,"meta","settings");
   const guard=p=>p.catch(e=>{console.error(e);toast(e&&e.code==="permission-denied"?"保存が拒否されました（Firebaseのルールを確認してね）":"保存できませんでした。電波を確認してね")});
   return {
-    onEntries(next,err){return fs.onSnapshot(col,s=>next(s.docs.map(d=>({id:d.id,...d.data()})),s.metadata.fromCache),err)},
+    onEntries(next,err){return fs.onSnapshot(col,{includeMetadataChanges:true},s=>next(s.docs.map(d=>({id:d.id,...d.data()})),s.metadata.fromCache),err)},
     onSettings(next){return fs.onSnapshot(sdoc,s=>next(s.exists()?s.data():null),e=>console.error(e))},
     add(rec){const r=fs.doc(col);guard(fs.setDoc(r,rec));return r.id},
     del(id){guard(fs.deleteDoc(fs.doc(col,id)))},
