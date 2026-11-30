@@ -56,6 +56,16 @@ header{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:var
 .who button[aria-pressed="true"].shota{background:var(--sky)}
 .who button[aria-pressed="true"].self{background:var(--grape)}
 .amount.self .val{color:var(--grape)}
+#incard{transition:background .2s,box-shadow .2s;box-shadow:0 3px 0 var(--line),inset 0 0 0 2px transparent}
+#incard[data-payer="wallet"]{background:var(--mint-soft);box-shadow:0 3px 0 var(--line),inset 0 0 0 2px var(--mint)}
+#incard[data-payer="saki"]{background:var(--peach-soft);box-shadow:0 3px 0 var(--line),inset 0 0 0 2px var(--peach)}
+#incard[data-payer="shota"]{background:var(--sky-soft);box-shadow:0 3px 0 var(--line),inset 0 0 0 2px var(--sky)}
+#incard[data-payer="saki_self"]{background:var(--grape-soft);box-shadow:0 3px 0 var(--line),inset 0 0 0 2px var(--grape)}
+#incard .who{background:var(--card)}
+#incard .memo,#incard .chip{background:var(--card)}
+#incard .chip[aria-pressed="true"]{background:var(--butter-soft)}
+.mode-banner{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:10px;padding:9px 8px 9px 14px;border-radius:14px;color:#fff;font-weight:800;font-size:14px}
+.mode-banner button{background:rgba(255,255,255,.28);color:#fff;border-radius:999px;padding:5px 10px;font-size:12px;font-weight:700;white-space:nowrap}
 .selfnote{font-size:12px;color:var(--grape);font-weight:700}
 .selfcard{border:2px dashed var(--grape-soft)}
 .selfcard .big2{font-size:26px;font-weight:800;color:var(--grape)}
@@ -194,10 +204,11 @@ nav.tabs button{padding:9px 0 10px;display:flex;flex-direction:column;align-item
 nav.tabs button svg{width:24px;height:24px}
 nav.tabs button[aria-current="page"]{color:var(--peach)}
 
-.toast{position:fixed;left:50%;bottom:calc(84px + env(safe-area-inset-bottom,0px));transform:translate(-50%,20px);opacity:0;pointer-events:none;background:var(--ink);color:var(--bg);border-radius:999px;padding:10px 10px 10px 18px;display:flex;gap:12px;align-items:center;font-size:14px;font-weight:700;transition:transform .2s,opacity .2s;z-index:20;max-width:calc(100% - 32px)}
+.toast{position:fixed;left:50%;bottom:calc(84px + env(safe-area-inset-bottom,0px));transform:translate(-50%,20px);opacity:0;pointer-events:none;background:var(--ink);color:var(--bg);border-radius:999px;padding:10px 10px 10px 18px;display:flex;gap:12px;align-items:center;font-size:14px;font-weight:700;transition:transform .2s,opacity .2s;z-index:20;width:max-content;max-width:calc(100% - 32px)}
 .toast.show{transform:translate(-50%,0);opacity:1;pointer-events:auto}
 .toast button{background:var(--peach);color:#fff;border-radius:999px;padding:5px 12px;font-size:13px;font-weight:700;white-space:nowrap}
 .toast button[hidden]{display:none}
+.toast.colored button{background:rgba(255,255,255,.3)}
 .pop{animation:pop .3s ease}
 @keyframes pop{40%{transform:scale(1.08)}}
 @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
@@ -253,13 +264,14 @@ img{max-width:100%}
 
   <!-- 入力 -->
   <section class="view" id="v-input">
-    <div class="card">
+    <div class="card" id="incard" data-payer="wallet">
       <div class="who" role="group" aria-label="どこから払った？">
         <button id="who-wallet" class="wallet" aria-pressed="true">おさいふ</button>
         <button id="who-saki" class="saki" aria-pressed="false">沙希が立替</button>
         <button id="who-shota" class="shota" aria-pressed="false">翔太が立替</button>
         <button id="who-saki_self" class="self" aria-pressed="false">沙希じぶん</button>
       </div>
+      <div class="mode-banner" id="mode-banner" role="status" hidden><span id="mode-text"></span><button id="mode-reset">おさいふに戻す</button></div>
       <div class="amount" id="amount-box">
         <span class="lbl" id="amount-lbl">おさいふから払った金額</span>
         <div class="val num zero" id="amount"><span class="yen">¥</span>0</div>
@@ -388,6 +400,8 @@ const SRC={wallet:"おさいふ",saki:"沙希が立替",shota:"翔太が立替",
 const PAYERS=["wallet","saki","shota","saki_self"];
 const isHH=e=>e.payer!=="saki_self";
 const SRC_COLOR={wallet:"--mint",saki:"--peach",shota:"--sky",saki_self:"--grape"};
+const MODE_TEXT={saki:"🧡 沙希の立て替えで記録中",shota:"💙 翔太の立て替えで記録中",saki_self:"💜 沙希のじぶん帳に記録中"};
+const SAVED_TAG={wallet:"👛 おさいふ",saki:"🧡 沙希の立て替え",shota:"💙 翔太の立て替え",saki_self:"💜 じぶん帳"};
 const $=id=>document.getElementById(id);
 const yen=n=>"¥"+Math.round(n).toLocaleString("ja-JP");
 const pad=n=>String(n).padStart(2,"0");
@@ -409,8 +423,12 @@ function renderPayer(){
   PAYERS.forEach(p=>$("who-"+p).setAttribute("aria-pressed",payer===p));
   $("amount-lbl").textContent=payer==="wallet"?"おさいふから払った金額":payer==="saki_self"?"沙希のじぶん帳（家計には入りません）":NAMES[payer]+"が立て替えた金額";
   $("amount-box").classList.toggle("self",payer==="saki_self");
+  $("incard").dataset.payer=payer;
+  const mb=$("mode-banner"); mb.hidden=payer==="wallet";
+  if(payer!=="wallet"){mb.style.background=`var(${SRC_COLOR[payer]})`;$("mode-text").textContent=MODE_TEXT[payer]}
 }
 PAYERS.forEach(p=>$("who-"+p).onclick=()=>{payer=p;renderPayer()});
+$("mode-reset").onclick=()=>{payer="wallet";renderPayer()};
 
 function renderAmount(){
   const v=parseInt(amountStr||"0",10);
@@ -461,14 +479,17 @@ $("cats").addEventListener("click",async e=>{
   amountStr=""; $("memo").value=""; renderAmount(); setDate("today"); payer="wallet"; renderPayer();
   try{
     const id=backend.add(rec);
-    toast(`${c.e} ${c.n} ${yen(amount)} 記録したよ`, ()=>{ backend.del(id); toast("取り消しました") });
+    toast(`${SAVED_TAG[rec.payer]}に ${c.e}${c.n} ${yen(amount)}`, ()=>{ backend.del(id); toast("取り消しました") }, rec.payer==="wallet"?null:SRC_COLOR[rec.payer]);
   }catch(err){ toast("保存できませんでした。もう一度試してね") }
 });
 
 /* ---------- toast ---------- */
 let toastTimer;
-function toast(msg,undo){
+function toast(msg,undo,color){
   $("toast-msg").textContent=msg;
+  $("toast").style.background=color?`var(${color})`:"";
+  $("toast").style.color=color?"#fff":"";
+  $("toast").classList.toggle("colored",!!color);
   const u=$("toast-undo"); u.hidden=!undo;
   u.onclick=undo?()=>{u.hidden=true;undo()}:null;
   $("toast").classList.add("show");
