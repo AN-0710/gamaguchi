@@ -74,7 +74,7 @@ header{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:var
 .keys button{background:var(--key);border-radius:16px;padding-block:12px;font-family:var(--f-num);font-size:22px;font-weight:700;box-shadow:0 3px 0 var(--key-shadow);transition:transform .06s}
 .keys button:active{transform:translateY(2px);box-shadow:0 1px 0 var(--key-shadow)}
 .hint{text-align:center;font-size:13px;color:var(--sub);margin:2px 0 -4px}
-.cats{display:grid;grid-template-columns:repeat(5,1fr);gap:6px}
+.cats{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
 .cats .cat{font-size:11px;padding:9px 0 8px;letter-spacing:-.02em;white-space:nowrap;min-width:0}
 .cats .cat .ico{width:38px;height:38px;font-size:20px}
 /* utilities + chart sheet */
@@ -363,6 +363,7 @@ img{max-width:100%}
 const CATS=[
   {id:"food",  n:"食費",     e:"🥕", c:"--mint-soft",  b:"--mint"},
   {id:"eat",   n:"外食",     e:"🍜", c:"--peach-soft", b:"--peach"},
+  {id:"cafe",  n:"カフェ・おやつ",e:"🧁", c:"--butter-soft",b:"--butter"},
   {id:"daily", n:"日用品",   e:"🧴", c:"--sky-soft",   b:"--sky"},
   {id:"yui",   n:"悠唯ちゃん",e:"🧸", c:"--butter-soft",b:"--butter"},
   {id:"out",   n:"おでかけ", e:"🚃", c:"--sky-soft",   b:"--sky"},
