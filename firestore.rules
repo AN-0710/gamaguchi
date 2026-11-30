@@ -1,0 +1,28 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // 合言葉から作った64文字の鍵を知っている人だけが、その家計簿を読み書きできます。
+    // 家計簿の一覧を取得するルールはないので、他の家計簿を探すことはできません。
+    function okKey(key) {
+      return key.matches('^[0-9a-f]{64}$');
+    }
+
+    match /households/{key}/entries/{id} {
+      allow read, delete: if okKey(key);
+      allow create, update: if okKey(key)
+        && request.resource.data.amount is int
+        && request.resource.data.amount > 0
+        && request.resource.data.amount < 100000000
+        && request.resource.data.date is string
+        && request.resource.data.date.size() == 10
+        && request.resource.data.size() <= 8;
+    }
+
+    match /households/{key}/meta/{id} {
+      allow read: if okKey(key) && id == 'settings';
+      allow create, update: if okKey(key) && id == 'settings'
+        && request.resource.data.size() <= 8;
+    }
+  }
+}
