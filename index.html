@@ -19,7 +19,7 @@
   --bg:#FFF7F3; --card:#FFFFFF; --ink:#4A3A3F; --sub:#9A8589; --line:#F2E3DE;
   --peach:#FF8F7A; --peach-soft:#FFE3DB; --mint:#5CC4A8; --mint-soft:#DDF5EC;
   --butter:#FFC94D; --butter-soft:#FFF1CC; --sky:#6FA8E8; --sky-soft:#E1EEFC;
-  --key:#FFFFFF; --key-shadow:#F0DCD5; --danger:#E35D5D;
+  --key:#FFFFFF; --key-shadow:#F0DCD5; --danger:#E35D5D; --grape:#A97FDB; --grape-soft:#F1E7FC;
   --f-body:"Zen Maru Gothic","Hiragino Maru Gothic ProN","Yu Gothic",system-ui,sans-serif;
   --f-num:"M PLUS Rounded 1c","Hiragino Maru Gothic ProN",system-ui,sans-serif;
 }
@@ -27,12 +27,12 @@
   --bg:#231C1E; --card:#2F2629; --ink:#F6E9E6; --sub:#B49FA3; --line:#40353A;
   --peach:#FF9C89; --peach-soft:#4A302C; --mint:#6FD3B6; --mint-soft:#203B33;
   --butter:#FFD36B; --butter-soft:#43391F; --sky:#86B7F0; --sky-soft:#22324A;
-  --key:#382E32; --key-shadow:#1A1416; --danger:#FF7B7B; color-scheme:dark}}
+  --key:#382E32; --key-shadow:#1A1416; --danger:#FF7B7B; --grape:#C3A2F0; --grape-soft:#372C45; color-scheme:dark}}
 :root[data-theme="dark"]{
   --bg:#231C1E; --card:#2F2629; --ink:#F6E9E6; --sub:#B49FA3; --line:#40353A;
   --peach:#FF9C89; --peach-soft:#4A302C; --mint:#6FD3B6; --mint-soft:#203B33;
   --butter:#FFD36B; --butter-soft:#43391F; --sky:#86B7F0; --sky-soft:#22324A;
-  --key:#382E32; --key-shadow:#1A1416; --danger:#FF7B7B; color-scheme:dark}
+  --key:#382E32; --key-shadow:#1A1416; --danger:#FF7B7B; --grape:#C3A2F0; --grape-soft:#372C45; color-scheme:dark}
 *{box-sizing:border-box}
 [hidden]{display:none!important}
 html,body{height:100%}
@@ -47,13 +47,18 @@ header{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:var
 .logo{display:flex;align-items:center;gap:8px;font-family:var(--f-num);font-weight:800;font-size:19px;letter-spacing:.02em}
 .logo svg{width:30px;height:30px;flex:none}
 .logo{white-space:nowrap;min-width:0}
-@media (max-width:420px){.logo{font-size:15px;gap:6px}.logo svg{width:26px;height:26px}.who button{padding:7px 9px;font-size:13px}}
-.who{display:flex;flex:none;background:var(--card);border-radius:999px;padding:4px;box-shadow:0 2px 0 var(--line)}
-.who button{padding:7px 14px;border-radius:999px;font-weight:700;font-size:14px;color:var(--sub);transition:background .15s,color .15s}
-.who button{padding:7px 11px}
-.who button[aria-pressed="true"].wallet{background:var(--mint);color:#fff}
-.who button[aria-pressed="true"].saki{background:var(--peach);color:#fff}
-.who button[aria-pressed="true"].shota{background:var(--sky);color:#fff}
+@media (max-width:420px){.logo{font-size:15px;gap:6px}.logo svg{width:26px;height:26px}}
+.who{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;background:var(--bg);border-radius:16px;padding:4px;width:100%}
+.who button{padding:8px 2px;border-radius:12px;font-weight:700;font-size:12.5px;color:var(--sub);white-space:nowrap;transition:background .15s,color .15s}
+.who button[aria-pressed="true"]{color:#fff}
+.who button[aria-pressed="true"].wallet{background:var(--mint)}
+.who button[aria-pressed="true"].saki{background:var(--peach)}
+.who button[aria-pressed="true"].shota{background:var(--sky)}
+.who button[aria-pressed="true"].self{background:var(--grape)}
+.amount.self .val{color:var(--grape)}
+.selfnote{font-size:12px;color:var(--grape);font-weight:700}
+.selfcard{border:2px dashed var(--grape-soft)}
+.selfcard .big2{font-size:26px;font-weight:800;color:var(--grape)}
 
 .view{display:flex;flex-direction:column;gap:14px}
 .card{background:var(--card);border-radius:22px;padding:16px;box-shadow:0 3px 0 var(--line)}
@@ -244,17 +249,18 @@ img{max-width:100%}
       <svg viewBox="0 0 40 40" aria-hidden="true"><circle cx="14" cy="7" r="3.2" style="fill:var(--butter)"/><circle cx="26" cy="7" r="3.2" style="fill:var(--butter)"/><path d="M14 9 Q20 13 26 9" style="stroke:var(--butter)" stroke-width="2.4" fill="none"/><rect x="5" y="11" width="30" height="25" rx="11" style="fill:var(--peach)"/><circle cx="15" cy="23" r="2" fill="#4A3A3F"/><circle cx="25" cy="23" r="2" fill="#4A3A3F"/><path d="M17.5 27 Q20 29.5 22.5 27" stroke="#4A3A3F" stroke-width="1.8" fill="none" stroke-linecap="round"/><circle cx="11" cy="27" r="2.3" fill="#FFB8A8"/><circle cx="29" cy="27" r="2.3" fill="#FFB8A8"/></svg>
       おうちのがまぐち
     </div>
-    <div class="who" role="group" aria-label="どこから払った？">
-      <button id="who-wallet" class="wallet" aria-pressed="true">おさいふ</button>
-      <button id="who-saki" class="saki" aria-pressed="false">沙希</button>
-      <button id="who-shota" class="shota" aria-pressed="false">翔太</button>
-    </div>
   </header>
 
   <!-- 入力 -->
   <section class="view" id="v-input">
     <div class="card">
-      <div class="amount">
+      <div class="who" role="group" aria-label="どこから払った？">
+        <button id="who-wallet" class="wallet" aria-pressed="true">おさいふ</button>
+        <button id="who-saki" class="saki" aria-pressed="false">沙希が立替</button>
+        <button id="who-shota" class="shota" aria-pressed="false">翔太が立替</button>
+        <button id="who-saki_self" class="self" aria-pressed="false">沙希じぶん</button>
+      </div>
+      <div class="amount" id="amount-box">
         <span class="lbl" id="amount-lbl">おさいふから払った金額</span>
         <div class="val num zero" id="amount"><span class="yen">¥</span>0</div>
         <div class="dates" role="group" aria-label="日付">
@@ -288,6 +294,7 @@ img{max-width:100%}
     <div class="card split" id="split" hidden></div>
     <div class="card" id="utils"></div>
     <div class="card" id="bycat"></div>
+    <div class="card selfcard" id="selfbook"></div>
   </section>
 
   <!-- 設定 -->
@@ -377,8 +384,10 @@ const CATS=[
 ];
 const CAT=Object.fromEntries(CATS.map(c=>[c.id,c]));
 const NAMES={saki:"沙希",shota:"翔太"};
-const SRC={wallet:"おさいふ",saki:"沙希が立替",shota:"翔太が立替"};
-const SRC_COLOR={wallet:"--mint",saki:"--peach",shota:"--sky"};
+const SRC={wallet:"おさいふ",saki:"沙希が立替",shota:"翔太が立替",saki_self:"沙希のじぶん帳"};
+const PAYERS=["wallet","saki","shota","saki_self"];
+const isHH=e=>e.payer!=="saki_self";
+const SRC_COLOR={wallet:"--mint",saki:"--peach",shota:"--sky",saki_self:"--grape"};
 const $=id=>document.getElementById(id);
 const yen=n=>"¥"+Math.round(n).toLocaleString("ja-JP");
 const pad=n=>String(n).padStart(2,"0");
@@ -397,10 +406,11 @@ const now=new Date(); let viewYM={y:now.getFullYear(),m:now.getMonth()};
 
 /* ---------- input ---------- */
 function renderPayer(){
-  ["wallet","saki","shota"].forEach(p=>$("who-"+p).setAttribute("aria-pressed",payer===p));
-  $("amount-lbl").textContent=payer==="wallet"?"おさいふから払った金額":NAMES[payer]+"が立て替えた金額";
+  PAYERS.forEach(p=>$("who-"+p).setAttribute("aria-pressed",payer===p));
+  $("amount-lbl").textContent=payer==="wallet"?"おさいふから払った金額":payer==="saki_self"?"沙希のじぶん帳（家計には入りません）":NAMES[payer]+"が立て替えた金額";
+  $("amount-box").classList.toggle("self",payer==="saki_self");
 }
-["wallet","saki","shota"].forEach(p=>$("who-"+p).onclick=()=>{payer=p;renderPayer()});
+PAYERS.forEach(p=>$("who-"+p).onclick=()=>{payer=p;renderPayer()});
 
 function renderAmount(){
   const v=parseInt(amountStr||"0",10);
@@ -477,7 +487,7 @@ const monthEntries=()=>entries.filter(e=>typeof e.date==="string"&&e.date.starts
 function renderSum(){
   renderJar();
   $("m-title").textContent=ymTitle(viewYM);
-  const list=monthEntries();
+  const all=monthEntries(), list=all.filter(isHH);
   const spent=list.reduce((s,e)=>s+e.amount,0);
   const income=contrib.saki+contrib.shota;
   const fixedTotal=fixed.reduce((s,f)=>s+(f.amount||0),0);
@@ -516,6 +526,16 @@ function renderSum(){
     return `<button class="catrow tap" data-chart="${CAT[id]?id:"etc"}"><span class="e">${c.e}</span><span class="n">${c.n}</span><span class="a num">${yen(v)}</span><div class="bar"><i style="width:${v/max*100}%;background:var(${c.b})"></i></div></button>`;
   }).join(""):`<div class="empty"><div class="big">🌱</div>この月の記録はまだありません。<br>「つける」から最初の1件をどうぞ。</div>`);
 
+  // 沙希のじぶん帳
+  const mine=all.filter(e=>!isHH(e)), sb=$("selfbook");
+  const mineTotal=mine.reduce((a,e)=>a+e.amount,0);
+  const mc={}; mine.forEach(e=>mc[e.cat]=(mc[e.cat]||0)+e.amount);
+  const mrows=Object.entries(mc).sort((a,b)=>b[1]-a[1]), mmax=mrows.length?mrows[0][1]:1;
+  sb.innerHTML=`<h3 class="sec-t">💜 沙希のじぶん帳 <span style="font-weight:500">（家計とは別）</span></h3>`+(mine.length?
+    `<div class="big2 num">${yen(mineTotal)}</div><p class="note" style="text-align:left;margin:2px 0 8px">${mine.length}件・沙希さんのお財布から</p>`+
+    mrows.map(([id,v])=>{const c=CAT[id]||CAT.etc;return `<div class="catrow"><span class="e">${c.e}</span><span class="n">${c.n}</span><span class="a num">${yen(v)}</span><div class="bar"><i style="width:${v/mmax*100}%;background:var(--grape)"></i></div></div>`}).join(""):
+    `<p class="note" style="text-align:left;margin:0;line-height:1.7">入力画面で「沙希じぶん」を選んでから記録すると、ここにまとまります。おさいふの残りやちょきん瓶には入りません。</p>`);
+
   // utilities card
   const ym=ymKey(viewYM), prev=ymKey({y:viewYM.m===0?viewYM.y-1:viewYM.y,m:(viewYM.m+11)%12});
   const u=$("utils"); u.innerHTML='<h3 class="sec-t">光熱費 <span style="font-weight:500">（タップで毎月のグラフ）</span></h3>';
@@ -529,7 +549,7 @@ function renderSum(){
 }
 
 /* ---------- monthly chart sheet ---------- */
-function catMonth(cat,ym){return entries.reduce((s,e)=>s+(e.cat===cat&&typeof e.date==="string"&&e.date.startsWith(ym)?e.amount:0),0)}
+function catMonth(cat,ym){return entries.reduce((s,e)=>s+(isHH(e)&&e.cat===cat&&typeof e.date==="string"&&e.date.startsWith(ym)?e.amount:0),0)}
 const fmtShort=n=>n>=10000?(Math.round(n/1000)/10)+"万":n.toLocaleString("ja-JP");
 let sheetReturn=null;
 function openChart(cat){
@@ -577,7 +597,7 @@ function ymList(from,to){
   return out;
 }
 function leftOf(ym){
-  const spent=entries.filter(e=>typeof e.date==="string"&&e.date.startsWith(ym)).reduce((s,e)=>s+e.amount,0);
+  const spent=entries.filter(e=>isHH(e)&&typeof e.date==="string"&&e.date.startsWith(ym)).reduce((s,e)=>s+e.amount,0);
   return contrib.saki+contrib.shota-fixed.reduce((s,f)=>s+(f.amount||0),0)-spent;
 }
 const shortYen=n=>{const a=Math.abs(n),s=n<0?"−":"+";return a>=10000?s+(Math.round(a/1000)/10)+"万":s+a.toLocaleString("ja-JP")};
@@ -702,7 +722,7 @@ function renderHist(){
     const d=new Date(date+"T00:00:00");
     const card=document.createElement("div"); card.className="card day";
     const h=document.createElement("h3");
-    h.innerHTML=`<span>${d.getMonth()+1}/${d.getDate()}（${WD[d.getDay()]}）</span><span class="num">${yen(items.reduce((s,e)=>s+e.amount,0))}</span>`;
+    h.innerHTML=`<span>${d.getMonth()+1}/${d.getDate()}（${WD[d.getDay()]}）</span><span class="num">${yen(items.filter(isHH).reduce((s,e)=>s+e.amount,0))}${items.some(e=>!isHH(e))?` <span style="color:var(--grape)">＋じぶん ${yen(items.filter(e=>!isHH(e)).reduce((s,e)=>s+e.amount,0))}</span>`:""}</span>`;
     card.appendChild(h);
     items.forEach(e=>{
       const c=CAT[e.cat]||CAT.etc;
