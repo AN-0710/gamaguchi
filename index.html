@@ -196,7 +196,8 @@ body.scope-self .total .bar i{background:var(--grape)}
 .item .ico{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;font-size:19px}
 .item .t{min-width:0}
 .item .t b{display:block;font-size:14px}
-.item .t span{display:block;font-size:12px;color:var(--sub);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.item .t>span{display:block;font-size:12px;color:var(--sub)}
+.item .t .m{display:block;font-size:13px;color:var(--ink);line-height:1.45;margin-top:2px;overflow-wrap:anywhere;white-space:pre-wrap}
 .item .a{font-weight:700}
 .del{width:32px;height:32px;border-radius:50%;color:var(--sub);font-size:16px}
 .del.armed{width:auto;padding:0 10px;border-radius:999px;background:var(--danger);color:#fff;font-size:12px;font-weight:700}
@@ -855,8 +856,10 @@ function renderHist(){
       row.innerHTML=`<span class="ico" style="background:var(${c.c})">${c.e}</span><div class="t"><b></b><span></span></div><span class="a num"></span><button class="del" aria-label="削除">×</button>`;
       row.querySelector("b").textContent=c.n;
       const src=SRC[e.payer]?e.payer:"wallet";
-      row.querySelector(".t span").innerHTML=`<span class="dot" style="background:var(${SRC_COLOR[src]})"></span>`;
-      row.querySelector(".t span").append(SRC[src], e.memo?" ・ "+e.memo:"");
+      const sub=row.querySelector(".t>span");
+      sub.innerHTML=`<span class="dot" style="background:var(${SRC_COLOR[src]})"></span>`;
+      sub.append(SRC[src]);
+      if(e.memo){const m=document.createElement("span");m.className="m";m.textContent="📝 "+e.memo;row.querySelector(".t").appendChild(m)}
       row.querySelector(".a").textContent=yen(e.amount);
       const del=row.querySelector(".del");
       del.onclick=async()=>{
