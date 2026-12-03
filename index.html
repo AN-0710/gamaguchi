@@ -423,6 +423,7 @@ const CATS=[
   {id:"daily", n:"日用品",   e:"🧴", c:"--sky-soft",   b:"--sky"},
   {id:"yui",   n:"悠唯ちゃん",e:"🧸", c:"--butter-soft",b:"--butter"},
   {id:"out",   n:"おでかけ", e:"🚃", c:"--sky-soft",   b:"--sky"},
+  {id:"car",   n:"車・ガソリン",e:"🚗", c:"--mint-soft",  b:"--mint",   track:true},
   {id:"event", n:"お祝い・行事",e:"🎂", c:"--peach-soft", b:"--peach"},
   {id:"me",    n:"趣味・美容",e:"💄", c:"--peach-soft", b:"--peach"},
   {id:"elec",  n:"電気",     e:"⚡", c:"--butter-soft",b:"--butter", util:true},
@@ -590,8 +591,8 @@ function renderSum(){
 
   // utilities card
   const ym=ymKey(viewYM), prev=ymKey({y:viewYM.m===0?viewYM.y-1:viewYM.y,m:(viewYM.m+11)%12});
-  const u=$("utils"); u.innerHTML='<h3 class="sec-t">光熱費 <span style="font-weight:500">（タップで毎月のグラフ）</span></h3>';
-  CATS.filter(c=>c.util).forEach(c=>{
+  const u=$("utils"); u.innerHTML='<h3 class="sec-t">光熱費・くるま <span style="font-weight:500">（タップで毎月のグラフ）</span></h3>';
+  CATS.filter(c=>c.util||c.track).forEach(c=>{
     const v=catMonth(c.id,ym,true), p=catMonth(c.id,prev,true);
     const b=document.createElement("button"); b.className="urow"; b.dataset.chart=c.id;
     const diff=v&&p?v-p:null;
@@ -684,7 +685,7 @@ function openChart(cat){
     ch.appendChild(col);
   });
   if(avg){const l=document.createElement("div");l.className="avgline";l.style.bottom=`${avg/mx*H+16}px`;l.innerHTML="<span>平均</span>";ch.appendChild(l)}
-  $("sheet-hint").textContent=cat==="water"?"水道は2か月に1回の請求が多いので、棒が1か月おきになることがあります。平均は入力があった月だけで計算しています。":c.util?"払った日の月に入ります。季節で変わりやすいので、去年の同じ月と比べるのがおすすめです。":"この12か月の、このカテゴリの支出の合計です。";
+  $("sheet-hint").textContent=cat==="water"?"水道は2か月に1回の請求が多いので、棒が1か月おきになることがあります。平均は入力があった月だけで計算しています。":cat==="car"?"ガソリン・駐車場・車検などの合計です。給油のタイミングで月ごとにばらつくので、平均で見るのがおすすめです。":c.util?"払った日の月に入ります。季節で変わりやすいので、去年の同じ月と比べるのがおすすめです。":"この12か月の、このカテゴリの支出の合計です。";
   sheetReturn=document.activeElement;
   $("sheet-bg").hidden=false; $("sheet-x").focus();
 }
