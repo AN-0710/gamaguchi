@@ -201,6 +201,15 @@ body.scope-self .total .bar i{background:var(--grape)}
 .item .a{font-weight:700}
 .del{width:32px;height:32px;border-radius:50%;color:var(--sub);font-size:16px}
 .del.armed{width:auto;padding:0 10px;border-radius:999px;background:var(--danger);color:#fff;font-size:12px;font-weight:700}
+.item.tap{cursor:pointer;border-radius:12px}
+.item.tap:hover{background:var(--bg)}
+.item .pen{font-size:11px;color:var(--sub);font-weight:700;margin-left:6px}
+.ed-lbl{font-size:12px;font-weight:700;color:var(--sub);margin:0 0 -6px}
+.ed-row{display:flex;gap:8px;align-items:center}
+.ed-row input{flex:1;min-width:0;border:2px solid var(--line);background:var(--bg);border-radius:14px;padding:9px 12px;font:inherit;color:var(--ink)}
+.ed-amt{font-family:var(--f-num);font-size:20px;font-weight:700}
+#ed-cats .cat[aria-pressed="true"]{outline:3px solid var(--mint);outline-offset:-3px}
+.ed-save{width:100%;padding:13px;border-radius:16px;background:var(--mint);color:#fff;font-weight:800;font-size:16px}
 .dot{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:4px;vertical-align:1px}
 
 .empty{text-align:center;color:var(--sub);padding:28px 12px;line-height:1.8}
@@ -408,6 +417,21 @@ img{max-width:100%}
     <div class="stats" id="sheet-stats"></div>
     <div class="chart" id="sheet-chart"></div>
     <p class="hint" id="sheet-hint"></p>
+  </div>
+</div>
+
+<div class="sheet-bg" id="ed-bg" hidden>
+  <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="ed-title">
+    <div class="sheet-h"><h3 id="ed-title">✏️ 記録を直す</h3><button class="sheet-x" id="ed-x" aria-label="閉じる">×</button></div>
+    <p class="ed-lbl">カテゴリ</p>
+    <div class="cats" id="ed-cats"></div>
+    <p class="ed-lbl">金額・日付</p>
+    <div class="ed-row"><input id="ed-amt" class="ed-amt" type="text" inputmode="numeric" aria-label="金額"><input id="ed-date" type="date" aria-label="日付"></div>
+    <p class="ed-lbl">だれのお金</p>
+    <div class="who" id="ed-who"></div>
+    <p class="ed-lbl">メモ</p>
+    <input class="memo" id="ed-memo" type="text" maxlength="40" placeholder="メモ（なくてもOK）">
+    <button class="ed-save" id="ed-save">この内容で保存</button>
   </div>
 </div>
 
@@ -844,6 +868,7 @@ function renderHist(){
     box.appendChild(fc);
   }
   if(!list.length){box.insertAdjacentHTML("beforeend",`<div class="card empty"><div class="big">📒</div>${loaded?(self?"この月のじぶん帳はまだありません。":"この月の記録はまだありません。"):"読み込み中…"}</div>`);return}
+  box.insertAdjacentHTML("beforeend",`<p class="hint" style="margin:0 0 2px">記録をタップすると、カテゴリや金額を直せます</p>`);
   const groups={}; list.forEach(e=>(groups[e.date]=groups[e.date]||[]).push(e));
   Object.entries(groups).forEach(([date,items])=>{
     const d=new Date(date+"T00:00:00");
@@ -862,6 +887,9 @@ function renderHist(){
       sub.append(SRC[src]);
       if(e.memo){const m=document.createElement("span");m.className="m";m.textContent="📝 "+e.memo;row.querySelector(".t").appendChild(m)}
       row.querySelector(".a").textContent=yen(e.amount);
+      row.classList.add("tap"); row.tabIndex=0; row.setAttribute("aria-label",`${c.n} ${yen(e.amount)} を直す`);
+      row.addEventListener("click",ev=>{if(!ev.target.closest(".del"))openEdit(e,row)});
+      row.addEventListener("keydown",ev=>{if((ev.key==="Enter"||ev.key===" ")&&ev.target===row){ev.preventDefault();openEdit(e,row)}});
       const del=row.querySelector(".del");
       del.onclick=async()=>{
         if(!del.classList.contains("armed")){del.classList.add("armed");del.textContent="削除する";setTimeout(()=>{del.classList.remove("armed");del.textContent="×"},3000);return}
@@ -872,6 +900,38 @@ function renderHist(){
     box.appendChild(card);
   });
 }
+
+/* ---------- 記録を直す ---------- */
+const WHO_CLS={wallet:"wallet",saki:"saki",shota:"shota",saki_self:"self"};
+const WHO_LBL={wallet:"おさいふ",saki:"沙希が立替",shota:"翔太が立替",saki_self:"沙希じぶん"};
+let edit=null, editReturn=null;
+$("ed-cats").innerHTML=CATS.filter(c=>!c.hide).map(c=>`<button class="cat" data-c="${c.id}"><span class="ico" style="background:var(${c.c})">${c.e}</span>${c.n}</button>`).join("");
+$("ed-who").innerHTML=PAYERS.map(p=>`<button class="${WHO_CLS[p]}" data-p="${p}">${WHO_LBL[p]}</button>`).join("");
+function paintEdit(){
+  $("ed-cats").querySelectorAll(".cat").forEach(b=>b.setAttribute("aria-pressed",b.dataset.c===edit.cat));
+  $("ed-who").querySelectorAll("button").forEach(b=>b.setAttribute("aria-pressed",b.dataset.p===edit.payer));
+}
+function openEdit(e,row){
+  edit={id:e.id,cat:CAT[e.cat]&&!CAT[e.cat].hide?e.cat:(e.cat||"etc"),payer:SRC[e.payer]?e.payer:"wallet"};
+  editReturn=row;
+  $("ed-amt").value=String(e.amount); $("ed-date").value=e.date; $("ed-memo").value=e.memo||"";
+  paintEdit(); $("ed-bg").hidden=false; $("ed-x").focus();
+}
+function closeEdit(){ $("ed-bg").hidden=true; edit=null; if(editReturn&&editReturn.isConnected)editReturn.focus(); }
+$("ed-cats").addEventListener("click",ev=>{const b=ev.target.closest(".cat");if(b){edit.cat=b.dataset.c;paintEdit()}});
+$("ed-who").addEventListener("click",ev=>{const b=ev.target.closest("button");if(b){edit.payer=b.dataset.p;paintEdit()}});
+$("ed-x").onclick=closeEdit;
+$("ed-bg").addEventListener("click",ev=>{if(ev.target===$("ed-bg"))closeEdit()});
+document.addEventListener("keydown",ev=>{if(ev.key==="Escape"&&!$("ed-bg").hidden)closeEdit()});
+$("ed-save").onclick=()=>{
+  const amount=parseInt($("ed-amt").value.normalize("NFKC").replace(/[^0-9]/g,""),10);
+  const date=$("ed-date").value;
+  if(!(amount>0&&amount<1e8)){toast("金額を入れてね");$("ed-amt").focus();return}
+  if(!/^\d{4}-\d{2}-\d{2}$/.test(date)){toast("日付を選んでね");return}
+  const patch={amount,cat:edit.cat,payer:edit.payer,date,memo:$("ed-memo").value.trim().slice(0,40)};
+  try{backend.update(edit.id,patch);const c=CAT[patch.cat]||CAT.etc;closeEdit();toast(`${c.e}${c.n} ${yen(amount)} に直しました`)}
+  catch(err){toast("保存できませんでした")}
+};
 
 /* ---------- tabs ---------- */
 function show(v){
@@ -909,6 +969,7 @@ async function firebaseBackend(cfg,key){
     onSettings(next){return fs.onSnapshot(sdoc,s=>next(s.exists()?s.data():null),e=>console.error(e))},
     add(rec){const r=fs.doc(col);guard(fs.setDoc(r,rec));return r.id},
     del(id){guard(fs.deleteDoc(fs.doc(col,id)))},
+    update(id,patch){guard(fs.updateDoc(fs.doc(col,id),patch))},
     saveSettings(body){guard(fs.setDoc(sdoc,body))},
   };
 }
@@ -926,6 +987,7 @@ function demoBackend(){
     onSettings(n){ls.s.push(n);setTimeout(emitS);return()=>{}},
     add(rec){const id=Date.now().toString(36)+Math.random().toString(36).slice(2,6);st.entries[id]=rec;save();emitE();return id},
     del(id){delete st.entries[id];save();emitE()},
+    update(id,patch){if(st.entries[id]){st.entries[id]={...st.entries[id],...patch};save();emitE()}},
     saveSettings(b){st.settings=b;save();emitS()},
   };
 }
