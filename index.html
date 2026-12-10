@@ -66,6 +66,13 @@ header{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:var
 #incard .chip[aria-pressed="true"]{background:var(--butter-soft)}
 .mode-banner{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:10px;padding:9px 8px 9px 14px;border-radius:14px;color:#fff;font-weight:800;font-size:14px}
 .mode-banner button{background:rgba(255,255,255,.28);color:#fff;border-radius:999px;padding:5px 10px;font-size:12px;font-weight:700;white-space:nowrap}
+.kind{display:grid;grid-template-columns:1fr 1fr;gap:4px;background:var(--card);border-radius:14px;padding:4px;margin-bottom:8px}
+.kind button{padding:7px 2px;border-radius:10px;font-weight:800;font-size:13px;color:var(--sub)}
+.kind button[aria-pressed="true"]{background:var(--ink);color:var(--card)}
+#incard.inc .who{grid-template-columns:repeat(2,1fr)}
+#incard.inc .who .saki,#incard.inc .who .shota,#ed-who.inc .saki,#ed-who.inc .shota{display:none}
+#ed-who.inc{grid-template-columns:repeat(2,1fr)}
+.item .a.plus{color:var(--mint)}
 .selfnote{font-size:12px;color:var(--grape);font-weight:700}
 .selfcard{border:2px dashed var(--grape-soft)}
 .scope{display:flex;background:var(--card);border-radius:999px;padding:4px;box-shadow:0 2px 0 var(--line);flex:none}
@@ -287,6 +294,10 @@ img{max-width:100%}
   <!-- 入力 -->
   <section class="view" id="v-input">
     <div class="card" id="incard" data-payer="wallet">
+      <div class="kind" role="group" aria-label="支出か収入か">
+        <button id="k-out" aria-pressed="true">💸 つかった</button>
+        <button id="k-in" aria-pressed="false">💰 入ってきた</button>
+      </div>
       <div class="who" role="group" aria-label="どこから払った？">
         <button id="who-wallet" class="wallet" aria-pressed="true">おさいふ</button>
         <button id="who-saki" class="saki" aria-pressed="false">沙希が立替</button>
@@ -457,6 +468,18 @@ const CATS=[
   {id:"etc",   n:"その他",   e:"✨", c:"--butter-soft",b:"--butter"},
 ];
 const CAT=Object.fromEntries(CATS.map(c=>[c.id,c]));
+const INCATS=[
+  {id:"bonus",  n:"ボーナス",   e:"🎉", c:"--butter-soft",b:"--butter"},
+  {id:"salary", n:"お給料",     e:"💴", c:"--mint-soft",  b:"--mint"},
+  {id:"gift",   n:"もらった",e:"🎁", c:"--peach-soft", b:"--peach"},
+  {id:"sell",   n:"フリマ",e:"♻️", c:"--sky-soft",   b:"--sky"},
+  {id:"refund", n:"返金・ポイント",e:"↩️", c:"--sky-soft",   b:"--sky"},
+  {id:"iother", n:"その他の収入",e:"💰", c:"--butter-soft",b:"--butter"},
+];
+const INCAT=Object.fromEntries(INCATS.map(c=>[c.id,c]));
+const isIn=e=>e.kind==="in";
+const catOf=e=>isIn(e)?(INCAT[e.cat]||INCAT.iother):(CAT[e.cat]||CAT.etc);
+const catBtns=list=>list.filter(c=>!c.hide).map(c=>`<button class="cat" data-c="${c.id}"><span class="ico" style="background:var(${c.c})">${c.e}</span>${c.n}</button>`).join("");
 const NAMES={saki:"沙希",shota:"翔太"};
 const SRC={wallet:"おさいふ",saki:"沙希が立替",shota:"翔太が立替",saki_self:"沙希のじぶん帳"};
 const PAYERS=["wallet","saki","shota","saki_self"];
@@ -470,7 +493,8 @@ const pad=n=>String(n).padStart(2,"0");
 const ymd=d=>`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
 const store={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
 
-let backend=null, entries=[], loaded=false;
+let backend=null, entries=[], incomes=[], loaded=false;
+const incomeOf=(ym,self)=>incomes.reduce((a,e)=>a+((self?!isHH(e):isHH(e))&&typeof e.date==="string"&&e.date.startsWith(ym)?e.amount:0),0);
 let contrib={saki:45000,shota:100000};
 let fixed=[{id:"rent",name:"家賃",amount:0}];
 let goal={name:"ちょきん目標",amount:500000};
@@ -479,20 +503,32 @@ let scope=store.get("gamaguchi-scope")==="self"?"self":"hh";
 const inScope=e=>scope==="self"?!isHH(e):isHH(e);
 let startMonth="2026-11";
 let animateJar=false;
-let payer="wallet";
+let payer="wallet", kind="out";
 let amountStr="", dateMode="today";
 const now=new Date(); let viewYM={y:now.getFullYear(),m:now.getMonth()};
 
 /* ---------- input ---------- */
 function renderPayer(){
   PAYERS.forEach(p=>$("who-"+p).setAttribute("aria-pressed",payer===p));
-  $("amount-lbl").textContent=payer==="wallet"?"おさいふから払った金額":payer==="saki_self"?"沙希のじぶん帳（家計には入りません）":NAMES[payer]+"が立て替えた金額";
+  $("incard").classList.toggle("inc",kind==="in");
+  $("k-out").setAttribute("aria-pressed",kind==="out"); $("k-in").setAttribute("aria-pressed",kind==="in");
+  if(kind==="in"){
+    $("amount-lbl").textContent=payer==="saki_self"?"沙希のじぶん帳に入ったお金":"おさいふに入ったお金";
+    $("hint").textContent="金額を入れて、入ってきた理由をタップで記録！";
+  }else $("hint").textContent="金額を入れて、カテゴリをタップで記録！";
+  if(kind!=="in")$("amount-lbl").textContent=payer==="wallet"?"おさいふから払った金額":payer==="saki_self"?"沙希のじぶん帳（家計には入りません）":NAMES[payer]+"が立て替えた金額";
   $("amount-box").classList.toggle("self",payer==="saki_self");
   $("incard").dataset.payer=payer;
-  const mb=$("mode-banner"); mb.hidden=payer==="wallet";
+  const mb=$("mode-banner"); mb.hidden=payer==="wallet"||kind==="in";
   if(payer!=="wallet"){mb.style.background=`var(${SRC_COLOR[payer]})`;$("mode-text").textContent=MODE_TEXT[payer]}
 }
 PAYERS.forEach(p=>$("who-"+p).onclick=()=>{payer=p;renderPayer()});
+function setKind(k){
+  kind=k; if(k==="in"&&(payer==="saki"||payer==="shota"))payer="wallet";
+  $("cats").innerHTML=catBtns(k==="in"?INCATS:CATS); renderPayer();
+}
+$("k-out").onclick=()=>setKind("out");
+$("k-in").onclick=()=>setKind("in");
 $("mode-reset").onclick=()=>{payer="wallet";renderPayer()};
 
 function renderAmount(){
@@ -533,18 +569,20 @@ function chosenDate(){
   return ymd(d);
 }
 
-$("cats").innerHTML=CATS.filter(c=>!c.hide).map(c=>`<button class="cat" data-c="${c.id}"><span class="ico" style="background:var(${c.c})">${c.e}</span>${c.n}</button>`).join("");
+$("cats").innerHTML=catBtns(CATS);
 $("cats").addEventListener("click",async e=>{
   const b=e.target.closest(".cat"); if(!b)return;
   const amount=parseInt(amountStr||"0",10);
   if(!amount){ $("amount").classList.remove("pop"); void $("amount").offsetWidth; $("amount").classList.add("pop"); toast("先に金額を入れてね"); return; }
   if(!backend){ toast("まだつながっていません。少し待ってね"); return; }
-  const c=CAT[b.dataset.c];
+  const inc=kind==="in";
+  const c=inc?INCAT[b.dataset.c]:CAT[b.dataset.c];
   const rec={amount,cat:c.id,payer,date:chosenDate(),memo:$("memo").value.trim().slice(0,40),createdAt:Date.now()};
-  amountStr=""; $("memo").value=""; renderAmount(); setDate("today"); payer="wallet"; renderPayer();
+  if(inc)rec.kind="in";
+  amountStr=""; $("memo").value=""; renderAmount(); setDate("today"); payer="wallet"; setKind("out");
   try{
     const id=backend.add(rec);
-    toast(`${SAVED_TAG[rec.payer]}に ${c.e}${c.n} ${yen(amount)}`, ()=>{ backend.del(id); toast("取り消しました") }, rec.payer==="wallet"?null:SRC_COLOR[rec.payer]);
+    toast(inc?`${rec.payer==="saki_self"?"💜 じぶん帳":"👛 おさいふ"}に ${c.e}${c.n} +${yen(amount)} 入金`:`${SAVED_TAG[rec.payer]}に ${c.e}${c.n} ${yen(amount)}`, ()=>{ backend.del(id); toast("取り消しました") }, rec.payer==="wallet"?null:SRC_COLOR[rec.payer]);
   }catch(err){ toast("保存できませんでした。もう一度試してね") }
 });
 
@@ -576,7 +614,8 @@ function renderSum(){
   $("m-title").textContent=ymTitle(viewYM);
   const all=monthEntries(), list=all.filter(isHH);
   const spent=list.reduce((s,e)=>s+e.amount,0);
-  const income=contrib.saki+contrib.shota;
+  const extra=incomeOf(ymKey(viewYM),false);
+  const income=contrib.saki+contrib.shota+extra;
   const fixedTotal=fixed.reduce((s,f)=>s+(f.amount||0),0);
   const avail=income-fixedTotal, left=avail-spent;
   const pct=avail>0?Math.min(100,spent/avail*100):100;
@@ -595,6 +634,7 @@ function renderSum(){
   const h=document.createElement("h3");h.className="sec-t";h.textContent="今月のおさいふ";fl.appendChild(h);
   line("","入金","+"+yen(income),"plus");
   line("sub","沙希",yen(contrib.saki)); line("sub","翔太",yen(contrib.shota));
+  if(extra)line("sub","💰 臨時の入金","+"+yen(extra));
   line("","固定費","−"+yen(fixedTotal),"minus");
   fixed.forEach(f=>line("sub",f.name||"固定費",f.amount?yen(f.amount):"未設定"));
   line("","やりくりの支出","−"+yen(spent),"minus");
@@ -627,22 +667,24 @@ function renderSum(){
 
 /* ---------- 沙希のじぶん帳（今月） ---------- */
 function selfLeftOf(ym){
-  if(!(selfCfg.budget>0))return 0;
+  const inc=incomeOf(ym,true);
+  if(!(selfCfg.budget>0)&&!inc)return 0;
   const spent=entries.reduce((a,e)=>a+(!isHH(e)&&typeof e.date==="string"&&e.date.startsWith(ym)?e.amount:0),0);
-  return selfCfg.budget-selfCfg.fixed.reduce((a,f)=>a+(f.amount||0),0)-spent;
+  return (selfCfg.budget||0)+inc-selfCfg.fixed.reduce((a,f)=>a+(f.amount||0),0)-spent;
 }
 function renderSelfSum(){
   renderJar({el:$("s-jar"),start:selfCfg.start,leftFn:selfLeftOf,goal:selfCfg.goal,lid:"--grape",coinA:"--grape",coinB:"--peach",accent:"--grape",label:"💜 "});
-  if(!(selfCfg.budget>0))$("s-jar").querySelector(".proj").textContent="「設定」で月の予算を入れると、毎月の残りがこの瓶に貯まっていきます。";
+  if(!(selfCfg.budget>0)&&!incomes.some(e=>!isHH(e)))$("s-jar").querySelector(".proj").textContent="「設定」で月の予算を入れると、毎月の残りがこの瓶に貯まっていきます。";
   $("m-title").textContent=ymTitle(viewYM);
   const list=monthEntries().filter(e=>!isHH(e));
   const spent=list.reduce((a,e)=>a+e.amount,0);
   const fixedTotal=selfCfg.fixed.reduce((a,f)=>a+(f.amount||0),0);
-  const budget=selfCfg.budget, avail=budget-fixedTotal, left=avail-spent;
+  const sInc=incomeOf(ymKey(viewYM),true);
+  const budget=selfCfg.budget||0, avail=budget+sInc-fixedTotal, left=avail-spent;
   const isCur=viewYM.y===now.getFullYear()&&viewYM.m===now.getMonth();
   const daysLeft=new Date(viewYM.y,viewYM.m+1,0).getDate()-now.getDate()+1;
   const t=$("s-total");
-  if(budget>0){
+  if(budget>0||sInc>0){
     const pct=avail>0?Math.min(100,spent/avail*100):100;
     t.innerHTML=`<div class="row"><span>💜 沙希の今月の残り</span><span>${list.length}件</span></div>
       <div class="big num" style="color:${left<0?"var(--danger)":"var(--grape)"}">${left<0?"−":""}${yen(Math.abs(left))}</div>
@@ -657,10 +699,11 @@ function renderSelfSum(){
   const line=(cls,label,val,valCls)=>{const d=document.createElement("div");d.className="l "+cls;const a=document.createElement("span");a.textContent=label;const b=document.createElement("span");b.className="num "+(valCls||"");b.textContent=val;d.append(a,b);fl.appendChild(d)};
   const h=document.createElement("h3");h.className="sec-t";h.textContent="今月のじぶん帳";fl.appendChild(h);
   line("","月の予算",budget?"+"+yen(budget):"未設定","plus");
+  if(sInc)line("","💰 入ってきたお金","+"+yen(sInc),"plus");
   line("","固定費","−"+yen(fixedTotal),"minus");
   selfCfg.fixed.forEach(f=>line("sub",f.name,f.amount?yen(f.amount):"未設定"));
   line("","使ったお金","−"+yen(spent),"minus");
-  if(budget)line("sum","残り",(left<0?"−":"")+yen(Math.abs(left)));
+  if(budget||sInc)line("sum","残り",(left<0?"−":"")+yen(Math.abs(left)));
   const byCat={}; list.forEach(e=>byCat[e.cat]=(byCat[e.cat]||0)+e.amount);
   const rows=Object.entries(byCat).sort((a,b)=>b[1]-a[1]), max=rows.length?rows[0][1]:1;
   $("s-bycat").innerHTML=`<h3 class="sec-t">カテゴリ別 <span style="font-weight:500">（タップで推移）</span></h3>`+(rows.length?rows.map(([id,v])=>{
@@ -728,7 +771,7 @@ function ymList(from,to){
 }
 function leftOf(ym){
   const spent=entries.filter(e=>isHH(e)&&typeof e.date==="string"&&e.date.startsWith(ym)).reduce((s,e)=>s+e.amount,0);
-  return contrib.saki+contrib.shota-fixed.reduce((s,f)=>s+(f.amount||0),0)-spent;
+  return contrib.saki+contrib.shota+incomeOf(ym,false)-fixed.reduce((s,f)=>s+(f.amount||0),0)-spent;
 }
 const shortYen=n=>{const a=Math.abs(n),s=n<0?"−":"+";return a>=10000?s+(Math.round(a/1000)/10)+"万":s+a.toLocaleString("ja-JP")};
 function renderJar(o){
@@ -856,7 +899,8 @@ $("f-add").onclick=()=>{
 const WD="日月火水木金土";
 function renderHist(){
   $("h-title").textContent=ymTitle(viewYM);
-  const list=monthEntries().filter(inScope).sort((a,b)=>b.date.localeCompare(a.date)||b.createdAt-a.createdAt);
+  const ymH=ymKey(viewYM);
+  const list=monthEntries().concat(incomes.filter(e=>typeof e.date==="string"&&e.date.startsWith(ymH))).filter(inScope).sort((a,b)=>b.date.localeCompare(a.date)||b.createdAt-a.createdAt);
   const box=$("hist"); box.textContent="";
   const fx=scope==="self"?selfCfg.fixed:fixed, self=scope==="self";
   if(fx.length){
@@ -874,19 +918,21 @@ function renderHist(){
     const d=new Date(date+"T00:00:00");
     const card=document.createElement("div"); card.className="card day";
     const h=document.createElement("h3");
-    h.innerHTML=`<span>${d.getMonth()+1}/${d.getDate()}（${WD[d.getDay()]}）</span><span class="num">${yen(items.reduce((s,e)=>s+e.amount,0))}</span>`;
+    const dOut=items.filter(e=>!isIn(e)).reduce((s,e)=>s+e.amount,0), dIn=items.filter(isIn).reduce((s,e)=>s+e.amount,0);
+    h.innerHTML=`<span>${d.getMonth()+1}/${d.getDate()}（${WD[d.getDay()]}）</span><span class="num">${[dOut?yen(dOut):"",dIn?`<span style="color:var(--mint)">+${yen(dIn)}</span>`:""].filter(Boolean).join(" / ")}</span>`;
     card.appendChild(h);
     items.forEach(e=>{
-      const c=CAT[e.cat]||CAT.etc;
+      const c=catOf(e);
       const row=document.createElement("div"); row.className="item";
       row.innerHTML=`<span class="ico" style="background:var(${c.c})">${c.e}</span><div class="t"><b></b><span></span></div><span class="a num"></span><button class="del" aria-label="削除">×</button>`;
       row.querySelector("b").textContent=c.n;
       const src=SRC[e.payer]?e.payer:"wallet";
       const sub=row.querySelector(".t>span");
       sub.innerHTML=`<span class="dot" style="background:var(${SRC_COLOR[src]})"></span>`;
-      sub.append(SRC[src]);
+      sub.append(isIn(e)?(src==="saki_self"?"じぶん帳に入金":"おさいふに入金"):SRC[src]);
       if(e.memo){const m=document.createElement("span");m.className="m";m.textContent="📝 "+e.memo;row.querySelector(".t").appendChild(m)}
-      row.querySelector(".a").textContent=yen(e.amount);
+      row.querySelector(".a").textContent=(isIn(e)?"+":"")+yen(e.amount);
+      if(isIn(e))row.querySelector(".a").classList.add("plus");
       row.classList.add("tap"); row.tabIndex=0; row.setAttribute("aria-label",`${c.n} ${yen(e.amount)} を直す`);
       row.addEventListener("click",ev=>{if(!ev.target.closest(".del"))openEdit(e,row)});
       row.addEventListener("keydown",ev=>{if((ev.key==="Enter"||ev.key===" ")&&ev.target===row){ev.preventDefault();openEdit(e,row)}});
@@ -905,14 +951,18 @@ function renderHist(){
 const WHO_CLS={wallet:"wallet",saki:"saki",shota:"shota",saki_self:"self"};
 const WHO_LBL={wallet:"おさいふ",saki:"沙希が立替",shota:"翔太が立替",saki_self:"沙希じぶん"};
 let edit=null, editReturn=null;
-$("ed-cats").innerHTML=CATS.filter(c=>!c.hide).map(c=>`<button class="cat" data-c="${c.id}"><span class="ico" style="background:var(${c.c})">${c.e}</span>${c.n}</button>`).join("");
+
 $("ed-who").innerHTML=PAYERS.map(p=>`<button class="${WHO_CLS[p]}" data-p="${p}">${WHO_LBL[p]}</button>`).join("");
 function paintEdit(){
   $("ed-cats").querySelectorAll(".cat").forEach(b=>b.setAttribute("aria-pressed",b.dataset.c===edit.cat));
   $("ed-who").querySelectorAll("button").forEach(b=>b.setAttribute("aria-pressed",b.dataset.p===edit.payer));
 }
 function openEdit(e,row){
-  edit={id:e.id,cat:CAT[e.cat]&&!CAT[e.cat].hide?e.cat:(e.cat||"etc"),payer:SRC[e.payer]?e.payer:"wallet"};
+  const inc=isIn(e);
+  edit={id:e.id,inc,cat:inc?(INCAT[e.cat]?e.cat:"iother"):(e.cat||"etc"),payer:SRC[e.payer]?e.payer:"wallet"};
+  $("ed-cats").innerHTML=catBtns(inc?INCATS:CATS);
+  $("ed-who").classList.toggle("inc",inc);
+  $("ed-title").textContent=inc?"✏️ 入ったお金を直す":"✏️ 記録を直す";
   editReturn=row;
   $("ed-amt").value=String(e.amount); $("ed-date").value=e.date; $("ed-memo").value=e.memo||"";
   paintEdit(); $("ed-bg").hidden=false; $("ed-x").focus();
@@ -929,7 +979,7 @@ $("ed-save").onclick=()=>{
   if(!(amount>0&&amount<1e8)){toast("金額を入れてね");$("ed-amt").focus();return}
   if(!/^\d{4}-\d{2}-\d{2}$/.test(date)){toast("日付を選んでね");return}
   const patch={amount,cat:edit.cat,payer:edit.payer,date,memo:$("ed-memo").value.trim().slice(0,40)};
-  try{backend.update(edit.id,patch);const c=CAT[patch.cat]||CAT.etc;closeEdit();toast(`${c.e}${c.n} ${yen(amount)} に直しました`)}
+  try{backend.update(edit.id,patch);const c=catOf({...patch,kind:edit.inc?"in":undefined});closeEdit();toast(`${c.e}${c.n} ${yen(amount)} に直しました`)}
   catch(err){toast("保存できませんでした")}
 };
 
@@ -1004,7 +1054,8 @@ function startApp(be){
   if(be.demo)$("status").innerHTML='<span class="demo-banner" style="display:block">お試しモードです。Firebaseが未設定なので、この端末の中だけに保存されます。<br>セットアップ手順書の通りに config.js を設定すると、ふたりで共有できます。</span>';
   const timer=setTimeout(()=>{if(!loaded)$("status").textContent="データにまだつながりません。電波を確認してね。"},10000);
   be.onEntries((list,fromCache)=>{
-    entries=list.filter(e=>typeof e.amount==="number");
+    const ok=list.filter(e=>typeof e.amount==="number");
+    entries=ok.filter(e=>!isIn(e)); incomes=ok.filter(isIn);
     if(!fromCache){loaded=true;clearTimeout(timer);if(!be.demo)$("status").textContent=""}
     renderAll();
   },err=>{
