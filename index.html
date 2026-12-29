@@ -154,6 +154,24 @@ body.scope-self .total .bar i{background:var(--grape)}
 .cats.off .cat{opacity:.45}
 
 /* summary */
+#o-form{display:flex;flex-direction:column;gap:10px}
+#o-form .kind{background:var(--bg);margin:0}
+#o-form .kind button[aria-pressed="true"].in{background:var(--peach);color:#fff}
+#o-form .kind button[aria-pressed="true"].out{background:var(--butter);color:#5A4038}
+#o-form .row2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+#o-form input{width:100%;min-width:0;border:2px solid var(--line);background:var(--bg);border-radius:14px;padding:9px 12px;font:inherit;color:var(--ink)}
+#o-form .o-amt{font-family:var(--f-num);font-size:18px;font-weight:700}
+.o-chips{display:flex;flex-wrap:wrap;gap:6px}
+.o-chips:empty{display:none}
+.o-btns{display:flex;gap:8px}
+.o-btns .ed-save{flex:1}
+.o-big{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.o-big div{background:var(--bg);border-radius:16px;padding:10px 12px;display:flex;flex-direction:column;gap:2px}
+.o-big span{font-size:12px;color:var(--sub);font-weight:700}
+.o-big b{font-family:var(--f-num);font-size:22px}
+.o-big small{font-size:11px;color:var(--sub);font-weight:700}
+.o-total{display:flex;justify-content:space-between;align-items:baseline;margin-top:10px;padding-top:10px;border-top:2px dashed var(--line);font-weight:800}
+.o-total b{font-family:var(--f-num);font-size:18px;color:var(--peach)}
 .monthnav{display:flex;align-items:center;justify-content:space-between}
 .monthnav button{width:38px;height:38px;border-radius:50%;background:var(--card);box-shadow:0 2px 0 var(--line);font-size:18px;font-weight:800}
 .monthnav h2{margin:0;font-family:var(--f-num);font-size:18px}
@@ -234,7 +252,7 @@ body.scope-self .total .bar i{background:var(--grape)}
 .note{font-size:12px;color:var(--sub);text-align:center}
 
 nav.tabs{position:fixed;left:0;right:0;bottom:0;z-index:6;background:var(--card);box-shadow:0 -2px 0 var(--line);padding-bottom:env(safe-area-inset-bottom,0px);padding-left:env(safe-area-inset-left,0px);padding-right:env(safe-area-inset-right,0px)}
-nav.tabs .in{max-width:480px;margin:0 auto;display:grid;grid-template-columns:repeat(4,1fr)}
+nav.tabs .in{max-width:480px;margin:0 auto;display:grid;grid-template-columns:repeat(5,1fr)}
 nav.tabs button{padding:9px 0 10px;display:flex;flex-direction:column;align-items:center;gap:2px;font-size:11px;font-weight:700;color:var(--sub)}
 nav.tabs button svg{width:24px;height:24px}
 nav.tabs button{position:relative}
@@ -424,6 +442,28 @@ img{max-width:100%}
     <div id="hist"></div>
   </section>
 
+  <!-- お年玉 -->
+  <section class="view" id="v-otoshi" hidden>
+    <div class="monthnav">
+      <button id="o-prev" aria-label="前の年">‹</button>
+      <h2 id="o-title"></h2>
+      <button id="o-next" aria-label="次の年">›</button>
+    </div>
+    <div class="card ears" id="o-sum"></div>
+    <div class="card" id="o-form">
+      <div class="kind" role="group" aria-label="もらったかあげたか">
+        <button class="in" id="o-in" aria-pressed="true">🎁 悠唯ちゃんがもらった</button>
+        <button class="out" id="o-out" aria-pressed="false">🧧 あげた</button>
+      </div>
+      <input id="o-name" type="text" maxlength="20" placeholder="くれた人（例：じいじ）" aria-label="名前">
+      <div class="o-chips" id="o-chips"></div>
+      <div class="row2"><input id="o-amt" class="o-amt" type="text" inputmode="numeric" placeholder="¥ 金額" aria-label="金額"><input id="o-date" type="date" aria-label="日付"></div>
+      <input id="o-memo" type="text" maxlength="40" placeholder="メモ（なくてもOK）" aria-label="メモ">
+      <div class="o-btns"><button class="ed-save" id="o-save">記録する</button><button class="btn2" id="o-cancel" hidden>やめる</button></div>
+    </div>
+    <div id="o-lists"></div>
+  </section>
+
   <p class="note" id="status"></p>
 </div>
 </div>
@@ -432,6 +472,7 @@ img{max-width:100%}
   <button data-v="input" aria-current="page"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><rect x="4" y="3" width="16" height="18" rx="5"/><path d="M12 8v8M8 12h8"/></svg>つける</button>
   <button data-v="sum"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="12" r="8.5"/><path d="M12 3.5V12l6 6"/></svg>今月</button>
   <button data-v="hist"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M5 6h14M5 12h14M5 18h9"/></svg>りれき</button>
+  <button data-v="otoshi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="3" width="14" height="18" rx="3"/><path d="M5 8l7 4 7-4"/><circle cx="12" cy="15.5" r="2"/></svg>お年玉</button>
   <button data-v="set"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><rect x="3" y="6" width="18" height="13" rx="4"/><path d="M3 10h18M15 14.5h2"/></svg>おさいふ設定</button>
 </div></nav>
 
@@ -1001,16 +1042,102 @@ $("ed-save").onclick=()=>{
   catch(err){toast("保存できませんでした")}
 };
 
+/* ---------- お年玉 ---------- */
+let otoshi=[];
+const isOto=e=>e.kind==="otoshi";
+const otoYear=d=>{const y=+d.slice(0,4),m=+d.slice(5,7);return m===12?y+1:y}; // 12月に用意した分は翌年のお正月に
+let otoY=now.getMonth()===11?now.getFullYear()+1:now.getFullYear();
+let otoDir="in", otoEdit=null;
+const otoRecs=()=>otoshi.filter(e=>typeof e.date==="string"&&e.date.length===10);
+function otoResetForm(){
+  otoEdit=null; $("o-name").value=""; $("o-amt").value=""; $("o-memo").value=""; $("o-date").value=ymd(new Date());
+  $("o-save").textContent="記録する"; $("o-cancel").hidden=true;
+}
+function otoPaintDir(){
+  $("o-in").setAttribute("aria-pressed",otoDir==="in"); $("o-out").setAttribute("aria-pressed",otoDir==="out");
+  $("o-name").placeholder=otoDir==="in"?"くれた人（例：じいじ）":"あげた子（例：いとこの○○くん）";
+}
+function otoLast(name,dir,year){
+  const r=otoRecs().filter(e=>(e.dir==="out"?"out":"in")===dir&&e.who===name&&otoYear(e.date)===year);
+  return r.length?r.reduce((a,e)=>a+e.amount,0):0;
+}
+function renderOtoshi(){
+  $("o-title").textContent=`🧧 ${otoY}年のお年玉`;
+  const all=otoRecs(), yr=all.filter(e=>otoYear(e.date)===otoY);
+  const inL=yr.filter(e=>e.dir!=="out"), outL=yr.filter(e=>e.dir==="out");
+  const sum=l=>l.reduce((a,e)=>a+e.amount,0);
+  const total=sum(all.filter(e=>e.dir!=="out"&&otoYear(e.date)<=otoY));
+  $("o-sum").innerHTML=`<h3 class="sec-t">悠唯ちゃんの${otoY}年のお正月</h3>
+    <div class="o-big"><div><span>🎁 もらった</span><b class="num" style="color:var(--peach)">${yen(sum(inL))}</b><small>${inL.length}人から</small></div>
+    <div><span>🧧 あげた</span><b class="num">${yen(sum(outL))}</b><small>${outL.length}人に</small></div></div>
+    <div class="o-total"><span>🐱 これまでの合計</span><b class="num">${yen(total)}</b></div>`;
+  // よく使う名前（今年まだ記録していない人）
+  const done=new Set(yr.filter(e=>(e.dir==="out"?"out":"in")===otoDir).map(e=>e.who));
+  const freq={}; all.filter(e=>(e.dir==="out"?"out":"in")===otoDir&&e.who&&!done.has(e.who)).forEach(e=>freq[e.who]=(freq[e.who]||0)+1);
+  const names=Object.keys(freq).sort((a,b)=>freq[b]-freq[a]).slice(0,10);
+  const ch=$("o-chips"); ch.textContent="";
+  if(!otoEdit)names.forEach(n=>{const b=document.createElement("button");b.className="chip";b.type="button";b.textContent=n;
+    b.onclick=()=>{$("o-name").value=n;const last=otoLast(n,otoDir,otoY-1);if(last&&!$("o-amt").value)$("o-amt").value=String(last);$("o-amt").focus()};ch.appendChild(b)});
+  const box=$("o-lists"); box.textContent="";
+  [["in","🎁 悠唯ちゃんがもらった",inL,"--peach-soft"],["out","🧧 あげた",outL,"--butter-soft"]].forEach(([dir,label,list,bg])=>{
+    const card=document.createElement("div"); card.className="card day";
+    card.innerHTML=`<h3><span>${label}</span><span class="num">${yen(sum(list))}</span></h3>`;
+    if(!list.length)card.insertAdjacentHTML("beforeend",`<div class="empty" style="padding:14px 8px">${dir==="in"?"まだ記録がありません。<br>上のフォームから入れてね 🐾":"あげたお年玉もここに残せます"}</div>`);
+    list.slice().sort((a,b)=>b.amount-a.amount||a.date.localeCompare(b.date)).forEach(e=>{
+      const row=document.createElement("div"); row.className="item tap"; row.tabIndex=0;
+      row.innerHTML=`<span class="ico" style="background:var(${bg})">${dir==="in"?"🎁":"🧧"}</span><div class="t"><b></b><span></span></div><span class="a num"></span><button class="del" aria-label="削除">×</button>`;
+      row.querySelector("b").textContent=e.who||"（名前なし）";
+      const d=new Date(e.date+"T00:00:00"), last=otoLast(e.who,dir,otoY-1);
+      row.querySelector(".t>span").textContent=`${d.getMonth()+1}/${d.getDate()}`+(last?` ・ 去年 ${yen(last)}`:"");
+      if(e.memo){const m=document.createElement("span");m.className="m";m.textContent="📝 "+e.memo;row.querySelector(".t").appendChild(m)}
+      row.querySelector(".a").textContent=yen(e.amount);
+      const open=()=>{otoEdit=e.id;otoDir=dir;otoPaintDir();$("o-name").value=e.who||"";$("o-amt").value=String(e.amount);$("o-date").value=e.date;$("o-memo").value=e.memo||"";
+        $("o-save").textContent="この内容でなおす";$("o-cancel").hidden=false;$("o-chips").textContent="";$("o-form").scrollIntoView({behavior:"smooth",block:"center"})};
+      row.addEventListener("click",ev=>{if(!ev.target.closest(".del"))open()});
+      row.addEventListener("keydown",ev=>{if((ev.key==="Enter"||ev.key===" ")&&ev.target===row){ev.preventDefault();open()}});
+      const del=row.querySelector(".del");
+      del.onclick=()=>{
+        if(!del.classList.contains("armed")){del.classList.add("armed");del.textContent="削除する";setTimeout(()=>{del.classList.remove("armed");del.textContent="×"},3000);return}
+        try{backend.del(e.id);if(otoEdit===e.id)otoResetForm();toast("削除しました")}catch(err){toast("削除できませんでした")}
+      };
+      card.appendChild(row);
+    });
+    box.appendChild(card);
+  });
+}
+$("o-prev").onclick=()=>{otoY--;renderOtoshi()};
+$("o-next").onclick=()=>{otoY++;renderOtoshi()};
+$("o-in").onclick=()=>{otoDir="in";otoPaintDir();renderOtoshi()};
+$("o-out").onclick=()=>{otoDir="out";otoPaintDir();renderOtoshi()};
+$("o-cancel").onclick=()=>{otoResetForm();renderOtoshi()};
+$("o-save").onclick=()=>{
+  if(!backend){toast("まだつながっていません。少し待ってね");return}
+  const who=$("o-name").value.trim().slice(0,20);
+  const amount=parseInt($("o-amt").value.normalize("NFKC").replace(/[^0-9]/g,""),10);
+  const date=$("o-date").value;
+  if(!who){toast(otoDir==="in"?"くれた人の名前を入れてね":"あげた子の名前を入れてね");$("o-name").focus();return}
+  if(!(amount>0&&amount<1e8)){toast("金額を入れてね");$("o-amt").focus();return}
+  if(!/^\d{4}-\d{2}-\d{2}$/.test(date)){toast("日付を選んでね");return}
+  const rec={amount,date,kind:"otoshi",dir:otoDir,who,memo:$("o-memo").value.trim().slice(0,40)};
+  try{
+    if(otoEdit){backend.update(otoEdit,rec);toast(`${who} ${yen(amount)} になおしました`)}
+    else{rec.createdAt=Date.now();const id=backend.add(rec);toast(`${otoDir==="in"?"🎁":"🧧"} ${who} ${yen(amount)} を記録しました`,()=>{backend.del(id);toast("取り消しました")})}
+    if(otoYear(date)!==otoY)otoY=otoYear(date);
+    otoResetForm(); renderOtoshi();
+  }catch(err){toast("保存できませんでした")}
+};
+otoResetForm(); otoPaintDir();
+
 /* ---------- tabs ---------- */
 function show(v){
-  ["input","sum","hist","set"].forEach(x=>$("v-"+x).hidden=x!==v);
-  $("scope").hidden=v==="input";
+  ["input","sum","hist","otoshi","set"].forEach(x=>$("v-"+x).hidden=x!==v);
+  $("scope").hidden=v==="input"||v==="otoshi";
   if(v==="sum")animateJar=true;
   document.querySelectorAll("nav.tabs button").forEach(b=>{if(b.dataset.v===v)b.setAttribute("aria-current","page");else b.removeAttribute("aria-current")});
   renderAll(); window.scrollTo(0,0);
 }
 document.querySelectorAll("nav.tabs button").forEach(b=>b.onclick=()=>show(b.dataset.v));
-function renderAll(){ if(!$("v-sum").hidden)renderSum(); if(!$("v-hist").hidden)renderHist(); if(!$("v-set").hidden)renderSet(); }
+function renderAll(){ if(!$("v-sum").hidden)renderSum(); if(!$("v-hist").hidden)renderHist(); if(!$("v-set").hidden)renderSet(); if(!$("v-otoshi").hidden)renderOtoshi(); }
 
 /* ---------- backends ---------- */
 const FB_VERSION="10.12.2";
@@ -1073,7 +1200,8 @@ function startApp(be){
   const timer=setTimeout(()=>{if(!loaded)$("status").textContent="データにまだつながりません。電波を確認してね。"},10000);
   be.onEntries((list,fromCache)=>{
     const ok=list.filter(e=>typeof e.amount==="number");
-    entries=ok.filter(e=>!isIn(e)); incomes=ok.filter(isIn);
+    otoshi=ok.filter(isOto);
+    entries=ok.filter(e=>!isIn(e)&&!isOto(e)); incomes=ok.filter(isIn);
     if(!fromCache){loaded=true;clearTimeout(timer);if(!be.demo)$("status").textContent=""}
     renderAll();
   },err=>{
